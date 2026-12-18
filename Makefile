@@ -9,6 +9,11 @@ GO_NF = amf ausf bsf nrf nssf pcf smf udm udr n3iwf upf chf tngf nef scp
 WEBCONSOLE = webconsole
 
 NF_GO_FILES = $(shell find $(GO_SRC_PATH)/$(%) -name "*.go" ! -name "*_test.go")
+SMF_GO_FILES = $(shell find $(GO_SRC_PATH)/smf -name "*.go" ! -name "*_test.go")
+SIMSCALE_REPO ?= ../SimulateScale
+SIMSCALE_BUILD_SCRIPT = $(SIMSCALE_REPO)/scripts/build-free5gc-smf.sh
+SIMSCALE_SOURCES = $(shell if test -d "$(SIMSCALE_REPO)"; then find "$(SIMSCALE_REPO)/src" "$(SIMSCALE_REPO)/include" -type f; fi) \
+	$(wildcard $(SIMSCALE_REPO)/Cargo.toml $(SIMSCALE_REPO)/Cargo.lock $(SIMSCALE_BUILD_SCRIPT))
 WEBCONSOLE_GO_FILES = $(shell find $(WEBCONSOLE) -name "*.go" ! -name "*_test.go")
 WEBCONSOLE_JS_FILES = $(shell find $(WEBCONSOLE)/frontend -name '*.tsx' ! -path "*/node_modules/*")
 WEBCONSOLE_FRONTEND = $(WEBCONSOLE)/public
@@ -29,7 +34,7 @@ WEBCONSOLE_LDFLAGS = -X github.com/free5gc/util/version.VERSION=$(VERSION) \
                      -X github.com/free5gc/util/version.COMMIT_HASH=$(WEBCONSOLE_COMMIT_HASH) \
                      -X github.com/free5gc/util/version.COMMIT_TIME=$(WEBCONSOLE_COMMIT_TIME)
 
-.PHONY: $(NF) $(WEBCONSOLE) clean
+.PHONY: $(NF) $(WEBCONSOLE) clean FORCE_SIM
 
 .DEFAULT_GOAL: nfs
 
@@ -39,6 +44,12 @@ all: $(NF) $(WEBCONSOLE)
 
 debug: GCFLAGS += -N -l
 debug: all
+
+FORCE_SIM:
+
+$(GO_BIN_PATH)/smf: FORCE_SIM $(SMF_GO_FILES) $(SIMSCALE_SOURCES) Makefile
+	@echo "Start building SMF with standalone SimScale..."
+	$(SHELL) "$(SIMSCALE_BUILD_SCRIPT)" "$(ROOT_PATH)" "$(ROOT_PATH)/$@"
 
 $(GO_NF): % : $(GO_BIN_PATH)/%
 
